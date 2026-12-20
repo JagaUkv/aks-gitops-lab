@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scorer
+spec:
+  replicas: 1          # the batch loop is a singleton; scale /score separately in prod
+  selector:
+    matchLabels: { app: scorer }
+  template:
+    metadata:
+      annotations:   # OpenTelemetry operator: inject Python auto-instrumentation (Chapter 39)
+        instrumentation.opentelemetry.io/inject-python: observability/python
+      labels: { app: scorer }
+    spec:
+      containers:
+        - name: scorer
+          image: python:3.12-slim
+          command: ["sh", "-c"]
+          args:
+            - pip install -q --no-cache-dir -r /app/requirements.txt &&
+              cd /app && exec uvicorn scorer:app --host 0.0.0.0 --port 8080
+          env:
+            - { name: MLFLOW_TRACKING_URI, value: "http://mlflow.mlops:5000" }
+            - name: DB_RW_URI
+              valueFrom: { secretKeyRef: { name: db, key: DB_RW_URI } }
+          ports:
+            - { name: http, containerPort: 8080 }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 30
+          volumeMounts:
+            - { name: code, mountPath: /app }
+          resources:
+            requests: { cpu: 100m, memory: 512Mi }   # lean (was 200m)
+            limits: { memory: 1536Mi }
+      volumes:
+        - name: code
+          configMap: { name: scorer-code }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: scorer
+spec:
+  selector: { app: scorer }
+  ports:
+    - { name: http, port: 8080, targetPort: http }

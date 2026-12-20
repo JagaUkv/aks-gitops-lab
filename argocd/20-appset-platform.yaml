@@ -1,0 +1,38 @@
+# The lab's own workloads. Day 1 created them with kubectl from the lab folder;
+# from Day 2 Argo CD owns them, so every change goes through Git.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - { app: ingestor,   namespace: data }
+          - { app: scorer,     namespace: mlops }
+          - { app: copilot,    namespace: ai }
+          - { app: mcp-server, namespace: ai }
+  syncPolicy:
+    preserveResourcesOnDeletion: true   # deleting this set never deletes the running workloads
+  template:
+    metadata:
+      name: "{{.app}}"
+    spec:
+      project: lab
+      source:
+        repoURL: https://github.com/jagaukv/aks-gitops-lab.git
+        targetRevision: main
+        path: "apps/{{.app}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{.namespace}}"      # namespaces already exist (secrets, identities, Istio labels)
+      ignoreDifferences:
+        - group: apps
+          kind: Deployment
+          jsonPointers: [/spec/replicas] # KEDA owns the ingestor's replica count
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }
+        syncOptions: [RespectIgnoreDifferences=true]

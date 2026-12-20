@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-server
+spec:
+  replicas: 1                     # lean (was 2): stateless HTTP transport -> scales horizontally
+  selector:
+    matchLabels: { app: mcp-server }
+  template:
+    metadata:
+      annotations:   # OpenTelemetry operator: inject Python auto-instrumentation (Chapter 39)
+        instrumentation.opentelemetry.io/inject-python: observability/python
+      labels:
+        app: mcp-server
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: ai-workload          # -> id-ai (Cognitive Services OpenAI User)
+      containers:
+        - name: mcp
+          image: python:3.12-slim
+          command: ["sh", "-c"]
+          args:
+            - pip install -q --no-cache-dir -r /app/requirements.txt &&
+              exec python -u /app/mcp_server.py
+          envFrom:
+            - configMapRef: { name: llm-config }   # endpoint + deployment names, no keys
+          env:
+            - name: DB_URI
+              valueFrom: { secretKeyRef: { name: mcp-db, key: DB_URI } }
+          ports:
+            - { name: http, containerPort: 8000 }
+          readinessProbe:
+            tcpSocket: { port: 8000 }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 30
+          volumeMounts:
+            - { name: code, mountPath: /app }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 512Mi }
+      volumes:
+        - name: code
+          configMap: { name: mcp-server-code }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-server
+spec:
+  selector: { app: mcp-server }
+  ports:
+    - { name: http, port: 8000, targetPort: http }

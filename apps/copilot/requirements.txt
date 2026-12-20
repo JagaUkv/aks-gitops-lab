@@ -1,0 +1,5 @@
+mcp>=1.12,<2
+openai>=1.60,<3
+fastapi>=0.110
+uvicorn>=0.29
+azure-identity>=1.17,<2

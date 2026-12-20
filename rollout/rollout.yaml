@@ -17,12 +17,12 @@ spec:
       containers:
         - name: podinfo
           image: acrlabx42de1fdc.azurecr.io/podinfo:6.7.0
-          command: ["./podinfo", "--port=9898", "--level=info", "--random-error=true"]
+          command: ["./podinfo", "--port=9898", "--level=info", "--random-error=false"]
           ports:
             - { name: http, containerPort: 9898 }
           env:
             - { name: PODINFO_UI_COLOR, value: "#16a34a" }
-            - { name: PODINFO_UI_MESSAGE, value: "BAD RELEASE" }
+            - { name: PODINFO_UI_MESSAGE, value: "CANARY 6.7.0" }
           readinessProbe:
             httpGet: { path: /readyz, port: 9898 }
           resources:

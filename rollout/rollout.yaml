@@ -26,7 +26,7 @@ spec:
           readinessProbe:
             httpGet: { path: /readyz, port: 9898 }
           resources:
-            requests: { cpu: 50m, memory: 64Mi }
+            requests: { cpu: 30m, memory: 64Mi }   # lean: 6 pods (3 stable + 3 canary) must fit
             limits: { memory: 128Mi }
   strategy:
     canary:

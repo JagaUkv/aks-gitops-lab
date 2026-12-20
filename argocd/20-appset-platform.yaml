@@ -1,5 +1,7 @@
 # The lab's own workloads. Day 1 created them with kubectl from the lab folder;
 # from Day 2 Argo CD owns them, so every change goes through Git.
+# Activate: copy apps/{ingestor,scorer,copilot,mcp-server} from the lab folder
+# into apps/ of this repo, then move this file into argocd/ and push.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:

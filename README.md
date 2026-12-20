@@ -10,4 +10,4 @@ GitOps repository for the 4-day AKS + Argo CD + Istio lab.
 | apps/ingestor, scorer, copilot, mcp-server | Argo CD | The plant workloads (ApplicationSet `platform`); code ships as generated ConfigMaps |
 | mesh/         | Argo CD      | Istio VirtualService, DestinationRule, mTLS     |
 | rollout/      | Argo CD      | Argo Rollouts canary + Prometheus analysis      |
-| later/        | you          | Day 3/4 apps: move into argocd/ when ready      |
+| later/        | you          | Day 2–4 apps: move into argocd/ when ready      |

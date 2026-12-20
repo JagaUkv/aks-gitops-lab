@@ -1,0 +1,18 @@
+# DAY 3 - move this file into argocd/ , commit, push.
+# Argo CD then manages the Istio routing + mTLS for podinfo-prod.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mesh-podinfo-prod
+  namespace: argocd
+spec:
+  project: lab
+  source:
+    repoURL: https://github.com/jagaukv/aks-gitops-lab.git
+    targetRevision: main
+    path: mesh
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: podinfo-prod
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }

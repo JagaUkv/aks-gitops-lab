@@ -1,0 +1,32 @@
+# One template -> N Applications (dev, prod). Add an env = add a line.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: podinfo
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - env: dev
+          - env: prod
+  template:
+    metadata:
+      name: "podinfo-{{.env}}"
+    spec:
+      project: lab
+      source:
+        repoURL: https://github.com/jagaukv/aks-gitops-lab.git
+        targetRevision: main
+        path: "apps/podinfo/overlays/{{.env}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "podinfo-{{.env}}"
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }
+        syncOptions: [CreateNamespace=true]
+        managedNamespaceMetadata:
+          labels:
+            istio-injection: enabled     # harmless today, used on Day 3

@@ -1,0 +1,20 @@
+# Expose podinfo-prod through the shared Istio ingress gateway
+# Test:  curl -H "Host: podinfo.lab.local" http://$INGRESS_IP/
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: podinfo
+  namespace: podinfo-prod
+spec:
+  hosts: ["podinfo.lab.local"]
+  gateways: ["istio-system/lab-gateway"]
+  http:
+    - route:
+        - destination:
+            host: podinfo.podinfo-prod.svc.cluster.local
+            port: { number: 9898 }
+      timeout: 3s
+      retries:
+        attempts: 2
+        perTryTimeout: 1s
+        retryOn: 5xx,connect-failure,reset

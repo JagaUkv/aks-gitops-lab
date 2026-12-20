@@ -1,0 +1,53 @@
+# A Rollout is a Deployment with a brain: canary steps + analysis.
+# RELEASE 1: as committed.  RELEASE 2: image tag 6.7.0 + color.
+# BAD RELEASE: set --random-error=true and watch the auto-abort.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: podinfo
+spec:
+  replicas: 3
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app: podinfo-ro }
+  template:
+    metadata:
+      labels: { app: podinfo-ro }
+    spec:
+      containers:
+        - name: podinfo
+          image: acrlabx42de1fdc.azurecr.io/podinfo:6.6.0
+          command: ["./podinfo", "--port=9898", "--level=info", "--random-error=false"]
+          ports:
+            - { name: http, containerPort: 9898 }
+          env:
+            - { name: PODINFO_UI_COLOR, value: "#2563eb" }
+            - { name: PODINFO_UI_MESSAGE, value: "STABLE release" }
+          readinessProbe:
+            httpGet: { path: /readyz, port: 9898 }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 128Mi }
+  strategy:
+    canary:
+      stableService: podinfo-stable
+      canaryService: podinfo-canary
+      trafficRouting:
+        istio:
+          virtualService:
+            name: podinfo-vs
+            routes: [primary]
+      analysis:                       # runs in the background from step 1
+        templates:
+          - templateName: success-rate
+        startingStep: 1
+        args:
+          - name: service
+            value: podinfo-canary.podinfo-rollout.svc.cluster.local
+      steps:
+        - setWeight: 20
+        - pause: { duration: 60s }
+        - setWeight: 50
+        - pause: { duration: 60s }
+        - setWeight: 80
+        - pause: { duration: 30s }

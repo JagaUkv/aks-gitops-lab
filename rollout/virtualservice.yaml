@@ -1,0 +1,16 @@
+# Weights are owned by Argo Rollouts at runtime (see ignoreDifferences)
+# Test:  curl -H "Host: canary.lab.local" http://$INGRESS_IP/
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: podinfo-vs
+spec:
+  hosts: ["canary.lab.local"]
+  gateways: ["istio-system/lab-gateway"]
+  http:
+    - name: primary
+      route:
+        - destination: { host: podinfo-stable, port: { number: 9898 } }
+          weight: 100
+        - destination: { host: podinfo-canary, port: { number: 9898 } }
+          weight: 0

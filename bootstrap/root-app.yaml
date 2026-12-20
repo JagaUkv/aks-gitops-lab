@@ -1,0 +1,19 @@
+# The ONLY manifest you apply by hand. Everything else comes from Git.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/jagaukv/aks-gitops-lab.git
+    targetRevision: main
+    path: argocd                 # every file in /argocd becomes a child app
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }

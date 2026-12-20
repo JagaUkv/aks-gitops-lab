@@ -1,0 +1,31 @@
+# DAY 4 - move this file into argocd/ , commit, push.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: podinfo-rollout
+  namespace: argocd
+spec:
+  project: lab
+  source:
+    repoURL: https://github.com/jagaukv/aks-gitops-lab.git
+    targetRevision: main
+    path: rollout
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: podinfo-rollout
+  # Argo Rollouts rewrites the VirtualService weights during a canary.
+  # Without this, Argo CD self-heal would fight it and reset to 100/0.
+  ignoreDifferences:
+    - group: networking.istio.io
+      kind: VirtualService
+      name: podinfo-vs
+      jqPathExpressions:
+        - .spec.http[].route[].weight
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true
+    managedNamespaceMetadata:
+      labels:
+        istio-injection: enabled

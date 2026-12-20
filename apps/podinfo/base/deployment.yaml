@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: podinfo
+  labels: { app: podinfo }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: podinfo }
+  template:
+    metadata:
+      labels: { app: podinfo, version: v1 }
+    spec:
+      containers:
+        - name: podinfo
+          image: acrlabx42de1fdc.azurecr.io/podinfo:6.6.0
+          ports:
+            - { name: http, containerPort: 9898 }
+          env:
+            - { name: PODINFO_UI_COLOR, value: "#64748b" }
+            - { name: PODINFO_UI_MESSAGE, value: "base" }
+          readinessProbe:
+            httpGet: { path: /readyz, port: 9898 }
+          livenessProbe:
+            httpGet: { path: /healthz, port: 9898 }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 128Mi }

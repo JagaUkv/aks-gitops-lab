@@ -1,0 +1,17 @@
+# AppProject = guard-rails: which repos, which clusters/namespaces
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: lab
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"   # create the project before the apps
+spec:
+  description: AKS 4-day lab workloads
+  sourceRepos:
+    - https://github.com/jagaukv/aks-gitops-lab.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace }

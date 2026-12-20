@@ -1,0 +1,16 @@
+# Resilience defaults: connection limits + eject bad pods
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: podinfo
+  namespace: podinfo-prod
+spec:
+  host: podinfo.podinfo-prod.svc.cluster.local
+  trafficPolicy:
+    connectionPool:
+      http: { http1MaxPendingRequests: 100, maxRequestsPerConnection: 50 }
+    outlierDetection:
+      consecutive5xxErrors: 3
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50

@@ -1,0 +1,19 @@
+# Two services, same pods. Argo Rollouts re-points their selectors
+# (via a pod-template-hash) to the stable vs canary ReplicaSet.
+apiVersion: v1
+kind: Service
+metadata:
+  name: podinfo-stable
+spec:
+  selector: { app: podinfo-ro }
+  ports:
+    - { name: http, port: 9898, targetPort: http }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: podinfo-canary
+spec:
+  selector: { app: podinfo-ro }
+  ports:
+    - { name: http, port: 9898, targetPort: http }

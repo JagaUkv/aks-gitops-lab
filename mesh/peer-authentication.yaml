@@ -1,0 +1,9 @@
+# Only mTLS traffic may reach pods in podinfo-prod
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: podinfo-prod
+spec:
+  mtls:
+    mode: STRICT
